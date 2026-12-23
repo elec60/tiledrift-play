@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>TileDrift — Play Free Browser Demo (No Download)</title>
+    <meta name="description" content="Match jade mahjong tiles across drifting Kyoto boards. Try 3 boards right in your browser.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Play TileDrift in your browser">
+    <meta property="og:description" content="Match jade mahjong tiles across drifting Kyoto boards. Try 3 boards, no download needed.">
+    <meta property="og:url" content="https://elec60.github.io/tiledrift-play/">
+    <meta property="og:image" content="https://elec60.github.io/tiledrift-play/icon.png">
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+    <style>
+        html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #0f1f1c; }
+        #game { width: 100%; height: 100%; }
+        #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px;
+            color: #fff; font: 600 16px/1.5 system-ui, sans-serif; text-align: center; }
+        #loading img { width: 112px; height: 112px; border-radius: 26px; }
+        #loading a { color: inherit; }
+        #end { box-sizing: border-box; width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 28px 24px;
+            border: 1px solid rgb(255 255 255 / .16); border-radius: 28px; background: #0f1f1c; color: #fff;
+            font: 15px/1.5 system-ui, sans-serif; text-align: center; }
+        #end::backdrop { background: rgb(0 0 0 / .65); }
+        #end img { width: 76px; height: 76px; border-radius: 18px; }
+        #end h1 { margin: 12px 0 6px; font-size: 26px; line-height: 1.2; }
+        #end p { margin: 0 0 18px; opacity: .85; }
+        #end .stores { display: grid; gap: 10px; }
+        #end .store { padding: 13px 18px; border-radius: 16px; background: #e2b04a; color: #241703; font-weight: 700; text-decoration: none; }
+        #end .soon { margin: 0; padding: 13px 18px; border: 1px dashed rgb(255 255 255 / .4); border-radius: 16px; opacity: 1; font-weight: 700; }
+        #end .again { display: flex; gap: 10px; margin: 10px 0 16px; }
+        #end button { flex: 1; padding: 12px; border: 1px solid rgb(255 255 255 / .2); border-radius: 14px; background: rgb(255 255 255 / .08);
+            color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+        #end .more { color: inherit; font-size: 13px; opacity: .85; }
+    </style>
+</head>
+<body>
+    <div id="game"></div>
+    <div id="loading"><img src="icon.png" alt=""><span id="status" role="status">Loading TileDrift…</span></div>
+    <dialog id="end" aria-labelledby="end-title">
+        <img src="icon.png" alt="">
+        <h1 id="end-title">There is more in the app</h1>
+        <p>This is a taste of TileDrift. The full game adds a map of boards and a daily board.</p>
+        <div class="stores">
+            <p class="soon">Coming soon to iPhone and Android</p>
+        </div>
+        <div class="again">
+            <button id="back" type="button">Back to the game</button>
+            <button id="restart" type="button">Play again</button>
+        </div>
+        <a class="more" href="https://elec60.github.io/">More games by Elec60Studio</a>
+    </dialog>
+    <script>
+        // The game calls this where the demo ends.
+        const end = document.getElementById("end");
+        function showEndCard() { if (!end.open) end.showModal(); }
+        document.getElementById("back").onclick = () => end.close();
+        document.getElementById("restart").onclick = () => {
+            // Only this game's keys: every game of the studio keeps its own in the same storage.
+            Object.keys(localStorage).filter(key => key.startsWith("tiledrift.")).forEach(key => localStorage.removeItem(key));
+            location.reload();
+        };
+        // The visitor's own store first.
+        if (/Android/i.test(navigator.userAgent)) document.querySelector('[data-os="android"]')?.parentElement.prepend(document.querySelector('[data-os="android"]'));
+
+        // A browser without WasmGC loads every file and then stops without an error, which would leave
+        // "Loading" on screen for good.
+        const wasmGc = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]);
+        if (typeof WebAssembly === "object" && WebAssembly.validate(wasmGc)) {
+            const game = document.createElement("script");
+            game.src = "game.js";
+            game.onerror = () => { document.getElementById("status").textContent = "The game could not be loaded. Please try again."; };
+            document.body.append(game);
+        } else {
+            document.getElementById("status").innerHTML =
+                'This browser is too old for the game. Please update it, or see the app at <a href="https://elec60.github.io/">elec60.github.io</a>.';
+        }
+    </script>
+</body>
+</html>
